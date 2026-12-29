@@ -1,0 +1,10 @@
+package com.couponcare.app;
+import android.os.Bundle;import android.widget.*;import androidx.appcompat.app.AppCompatActivity;
+import com.google.gson.JsonObject;import com.google.gson.JsonParser;
+import okhttp3.*;import java.io.IOException;
+public class MainActivity extends AppCompatActivity {
+ private final ApiClient api=new ApiClient();private EditText email,password;private TextView output;
+ @Override protected void onCreate(Bundle b){super.onCreate(b);LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(40,40,40,40);email=new EditText(this);email.setHint("Email");password=new EditText(this);password.setHint("Password");password.setInputType(129);Button login=new Button(this);login.setText("Login");Button dashboard=new Button(this);dashboard.setText("Load dashboard");output=new TextView(this);root.addView(email);root.addView(password);root.addView(login);root.addView(dashboard);root.addView(output);setContentView(root);login.setOnClickListener(v->login());dashboard.setOnClickListener(v->loadDashboard());}
+ void login(){String json="{\"email\":\""+email.getText()+"\",\"password\":\""+password.getText()+"\"}";api.post(this,"/login",json,new Callback(){public void onFailure(Call c,IOException e){runOnUiThread(()->output.setText(e.getMessage()));}public void onResponse(Call c,Response r)throws IOException{String s=r.body().string();JsonObject j=JsonParser.parseString(s).getAsJsonObject();if(r.isSuccessful()){String t=j.get("token").getAsString();getSharedPreferences("couponcare",MODE_PRIVATE).edit().putString("token",t).apply();runOnUiThread(()->output.setText("Logged in"));}else runOnUiThread(()->output.setText(j.get("error").getAsString()));}});}
+ void loadDashboard(){api.get(this,"/dashboard",new Callback(){public void onFailure(Call c,IOException e){runOnUiThread(()->output.setText(e.getMessage()));}public void onResponse(Call c,Response r)throws IOException{runOnUiThread(()->output.setText(r.body().string()));}});}
+}
